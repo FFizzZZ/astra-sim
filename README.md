@@ -69,6 +69,18 @@ that ordering between routing, dispatch, experts, combine and finalization.
 Update and reinstall the converter together with the frontend; the logical
 collectives remain analytical tasks, not a model of NCCL grouped kernel launches.
 
+## Interactive frontend control and physical links
+
+The analytical frontends share explicit `pass_at` deadlines and same-time
+rescans for interactive graph submission. The congestion-unaware frontend also
+accepts optional endpoint placement and per-node local/cross-node links,
+using its native FullyConnected timing. These helpers remain independent of
+serving models and preserve the existing defaults when unused.
+
+See [interactive control and endpoint links](docs/interactive-analytical-links.md)
+for the input schema and [analytical frontend layout](astra-sim/network_frontend/analytical/README.md)
+for the implementation boundary.
+
 ## Contact Us
 
 For any questions about using ASTRA-sim, you can email the ASTRA-sim User Mailing List: astrasim-users@googlegroups.com

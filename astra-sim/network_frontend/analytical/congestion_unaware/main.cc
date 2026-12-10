@@ -5,6 +5,7 @@ LICENSE file in the root directory of this source tree.
 
 #include "astra-sim/common/Logging.hh"
 #include "common/CmdLineParser.hh"
+#include "common/FrontendControl.hh"
 #include "congestion_unaware/CongestionUnawareNetworkApi.hh"
 #include <astra-network-analytical/common/EventQueue.h>
 #include <astra-network-analytical/common/NetworkParser.h>
@@ -106,6 +107,8 @@ int main(int argc, char* argv[]) {
     // Optional logical link models. Physical bytes, topology and local-memory
     // reductions are unchanged. Operation-specific links support Ring only.
     const auto network_yaml = YAML::LoadFile(network_configuration);
+    CongestionUnawareNetworkApi::set_endpoint_links(
+        EndpointLinks::from_network_config(network_yaml, npus_count));
     const auto overrides = network_yaml["collective_networks"];
     if (overrides) {
         if (!overrides.IsMap()) {
@@ -387,17 +390,10 @@ int main(int argc, char* argv[]) {
     };
 
     bool exit = false;
+    FrontendControl frontend_control(*event_queue);
     while (!exit) {
       bool asked_any = false;
-      if(!event_queue->finished()){
-        event_queue->proceed();
-      }
-      else {
-        event_queue->add_current_time();
-        // Nothing is in flight, so no report can arrive to lift the
-        // suppression; the 1 ms quantum is the only thing that moves.
-        clear_suppression();
-      }
+      frontend_control.advance(clear_suppression);
 
       for (std::size_t idx = 0; idx < end_npu_ids.size(); ++idx) {
         int npu_id = end_npu_ids[idx];
@@ -425,9 +421,7 @@ int main(int argc, char* argv[]) {
             // Nothing to run. Do not ask again until the frontend's answer
             // could differ: a new report from any NPU, or the arrival
             // deadline it optionally appended as "pass <tick>".
-            const long long deadline = (new_filename.size() > 5)
-                ? std::strtoll(new_filename.c_str() + 5, nullptr, 10)
-                : 0;
+            const auto deadline = frontend_control.pass_deadline(new_filename, pass_deadline[npu_id]);
             if (deadline < 0) {
               // "pass -1": the frontend changed scheduler state while
               // answering "pass" -- it joined a DP barrier round, or handed a
@@ -508,9 +502,7 @@ int main(int argc, char* argv[]) {
             // Nothing to run. Do not ask again until the frontend's answer
             // could differ: a new report from any NPU, or the arrival
             // deadline it optionally appended as "pass <tick>".
-            const long long deadline = (new_filename.size() > 5)
-                ? std::strtoll(new_filename.c_str() + 5, nullptr, 10)
-                : 0;
+            const auto deadline = frontend_control.pass_deadline(new_filename, pass_deadline[npu_id]);
             if (deadline < 0) {
               // "pass -1": the frontend changed scheduler state while
               // answering "pass" -- it joined a DP barrier round, or handed a

@@ -6,6 +6,7 @@ LICENSE file in the root directory of this source tree.
 #pragma once
 
 #include "common/CommonNetworkApi.hh"
+#include "congestion_unaware/EndpointLinks.hh"
 #include <astra-network-analytical/common/Type.h>
 #include <astra-network-analytical/congestion_unaware/Topology.h>
 #include <vector>
@@ -32,6 +33,7 @@ class CongestionUnawareNetworkApi final : public CommonNetworkApi {
     static void set_topology(std::shared_ptr<Topology> topology_ptr) noexcept;
     static void set_collective_topology(ComType collective,
                                        std::shared_ptr<Topology> topology_ptr);
+    static void set_endpoint_links(std::shared_ptr<EndpointLinks> links);
 
     /**
      * Constructor.
@@ -55,6 +57,7 @@ class CongestionUnawareNetworkApi final : public CommonNetworkApi {
   private:
     /// topology
     static std::shared_ptr<Topology> topology;
+    static std::shared_ptr<EndpointLinks> endpoint_links;
     static std::map<ComType, std::shared_ptr<Topology>> collective_topologies;
 };
 

@@ -13,6 +13,7 @@ using namespace NetworkAnalytical;
 using namespace NetworkAnalyticalCongestionUnaware;
 
 std::shared_ptr<Topology> CongestionUnawareNetworkApi::topology;
+std::shared_ptr<EndpointLinks> CongestionUnawareNetworkApi::endpoint_links;
 std::map<ComType, std::shared_ptr<Topology>>
     CongestionUnawareNetworkApi::collective_topologies;
 
@@ -34,12 +35,17 @@ void CongestionUnawareNetworkApi::set_topology(
     // move topology
     CongestionUnawareNetworkApi::topology = std::move(topology_ptr);
     collective_topologies.clear();
+    endpoint_links.reset();
 
     // set topology-related values
     CongestionUnawareNetworkApi::dims_count =
         CongestionUnawareNetworkApi::topology->get_dims_count();
     CongestionUnawareNetworkApi::bandwidth_per_dim =
         CongestionUnawareNetworkApi::topology->get_bandwidth_per_dim();
+}
+
+void CongestionUnawareNetworkApi::set_endpoint_links(std::shared_ptr<EndpointLinks> links) {
+    endpoint_links = std::move(links);
 }
 
 CongestionUnawareNetworkApi::CongestionUnawareNetworkApi(
@@ -90,7 +96,8 @@ int CongestionUnawareNetworkApi::sim_send(void* const buffer,
             selected_topology = selected->second;
         }
     }
-    const auto send_delay_ns = selected_topology->send(src, dst, count);
+    const auto send_delay_ns = endpoint_links ? endpoint_links->send(src, dst, count)
+                                             : selected_topology->send(src, dst, count);
     const auto send_delay = static_cast<double>(send_delay_ns);
     const auto delta = timespec_t({NS, send_delay});
 
