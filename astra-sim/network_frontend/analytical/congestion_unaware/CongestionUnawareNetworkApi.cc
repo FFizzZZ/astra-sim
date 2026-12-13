@@ -88,6 +88,11 @@ int CongestionUnawareNetworkApi::sim_send(void* const buffer,
     auto arg = std::make_unique<decltype(chunk_arrival_arg)>(chunk_arrival_arg);
     const auto arg_ptr = static_cast<void*>(arg.release());
 
+    if (endpoint_links && endpoint_links->schedule(src, dst, count, event_queue,
+                                                  process_chunk_arrival, arg_ptr)) {
+        return 0;
+    }
+
     // compute send communication delay (in AstraSim format)
     auto selected_topology = topology;
     if (request != nullptr) {

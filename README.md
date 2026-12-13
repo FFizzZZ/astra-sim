@@ -45,6 +45,15 @@ queue. A request for a device or channel the configuration does not have stops
 the simulation with an error. The backend's
 `extern/memory_backend/analytical/tests/run_tests.sh` tests the queues.
 
+## Physical endpoint links
+
+Optional physical endpoint links support directed rank overrides and explicit
+shared bandwidth capacities, independently of model or serving roles. See
+[`docs/interactive-analytical-links.md`](docs/interactive-analytical-links.md).
+Direct links retain native timing; ordered resource paths use native
+congestion-aware Link/Chunk queues without changing Workload or GPU resources.
+Pending queue policy is isolated in `PendingChunks`; the default remains FIFO.
+
 ## Logical collective links
 
 The congestion-unaware analytical frontend accepts an optional
